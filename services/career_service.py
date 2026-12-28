@@ -6,19 +6,19 @@ INTERVIEW_QUESTIONS = {
             "q": "A user reports an unexpected MFA push prompt while they were asleep. What are your initial triage and containment steps?",
             "a": (
                 "*SOC Analyst Model Answer:*\n"
-                "1. **Identify & Validate:** Contact the user via out-of-band channel (phone) to verify they did not trigger it.\n"
-                "2. **Containment:** Immediately revoke active user sessions and reset their credentials to prevent MFA fatigue acceptance.\n"
-                "3. **Investigate Logs:** Check IdP (Entra ID/Okta) logs for the source IP, user-agent, geolocation, and whether any sign-in succeeded.\n"
-                "4. **Scope:** Check if the source IP attempted logins on other company accounts.\n"
-                "5. **Remediation:** Enforce number-matching MFA or FIDO2 keys to eliminate push fatigue vulnerability."
+                "1. *Identify & Validate:* Contact the user via out-of-band channel (phone) to verify they did not trigger it.\n"
+                "2. *Containment:* Immediately revoke active user sessions and reset their credentials to prevent MFA fatigue acceptance.\n"
+                "3. *Investigate Logs:* Check IdP (Entra ID/Okta) logs for the source IP, user-agent, geolocation, and whether any sign-in succeeded.\n"
+                "4. *Scope:* Check if the source IP attempted logins on other company accounts.\n"
+                "5. *Remediation:* Enforce number-matching MFA or FIDO2 keys to eliminate push fatigue vulnerability."
             ),
         },
         {
             "q": "What is the difference between a True Positive and a False Positive in SIEM alert triage?",
             "a": (
                 "*SOC Analyst Model Answer:*\n"
-                "• **True Positive:** The alert fired on actual malicious or unauthorized activity (e.g. real Mimikatz execution).\n"
-                "• **False Positive:** The alert fired on benign/legitimate activity that triggered a signature (e.g. an admin running PowerShell backup script that triggered a generic suspicious script rule).\n\n"
+                "• *True Positive:* The alert fired on actual malicious or unauthorized activity (e.g. real Mimikatz execution).\n"
+                "• *False Positive:* The alert fired on benign/legitimate activity that triggered a signature (e.g. an admin running PowerShell backup script that triggered a generic suspicious script rule).\n\n"
                 "*Key Action:* False positives should be tuned with strict exclusion criteria to reduce alert fatigue without blinding detection."
             ),
         },
@@ -28,11 +28,11 @@ INTERVIEW_QUESTIONS = {
             "q": "How does Blind SQL Injection differ from Inband (Classic) SQL Injection, and how do you exploit it?",
             "a": (
                 "*Penetration Tester Model Answer:*\n"
-                "• **Inband (Classic):** The web application reflects the database query output directly in the HTML response (e.g. `UNION SELECT username, password FROM users`).\n"
-                "• **Blind SQLi:** The application does NOT return database records in the response. It comes in two flavors:\n"
-                "   1. *Boolean-based:* Injecting conditions (e.g. `AND 1=1` vs `AND 1=2`) and observing differences in page content/status code.\n"
-                "   2. *Time-based:* Injecting delay functions (e.g. `WAITFOR DELAY '0:0:5'` or `pg_sleep(5)`) and measuring response latency.\n"
-                "• **Remediation:** Parameterized queries (Prepared Statements)."
+                "• *Inband (Classic):* The web application reflects the database query output directly in the HTML response (e.g. `UNION SELECT username, password FROM users`).\n"
+                "• *Blind SQLi:* The application does NOT return database records in the response. It comes in two flavors:\n"
+                "   1. _Boolean-based:_ Injecting conditions (e.g. `AND 1=1` vs `AND 1=2`) and observing differences in page content/status code.\n"
+                "   2. _Time-based:_ Injecting delay functions (e.g. `WAITFOR DELAY '0:0:5'` or `pg_sleep(5)`) and measuring response latency.\n"
+                "• *Remediation:* Parameterized queries (Prepared Statements)."
             ),
         },
         {
@@ -43,7 +43,7 @@ INTERVIEW_QUESTIONS = {
                 "1. Any valid domain user requests a Kerberos Ticket Granting Service (TGS) ticket for an SPN service account.\n"
                 "2. The Domain Controller encrypts the TGS ticket using the NTLM hash of the service account's password.\n"
                 "3. The attacker extracts the ticket from memory and cracks the hash offline using Hashcat (`hashcat -m 13100`) without triggering domain lockouts.\n"
-                "• **Defense:** Use Group Managed Service Accounts (gMSA) with 120-character random passwords."
+                "• *Defense:* Use Group Managed Service Accounts (gMSA) with 120-character random passwords."
             ),
         },
     ],
@@ -52,9 +52,9 @@ INTERVIEW_QUESTIONS = {
             "q": "What is the principle of least privilege in AWS IAM, and how can an overly permissive role lead to privilege escalation?",
             "a": (
                 "*Cloud Security Model Answer:*\n"
-                "• **Least Privilege:** Granting only the exact permissions needed to perform a specific task, and nothing more.\n"
-                "• **Privilege Escalation Risk:** If an IAM user/role has permissions like `iam:CreatePolicyVersion`, `iam:AttachUserPolicy`, or `lambda:UpdateFunctionCode`, an attacker can modify policies to attach `AdministratorAccess` to their own identity.\n"
-                "• **Defense:** Use IAM Access Advisor, SCPs (Service Control Policies), and IAM Permission Boundaries."
+                "• *Least Privilege:* Granting only the exact permissions needed to perform a specific task, and nothing more.\n"
+                "• *Privilege Escalation Risk:* If an IAM user/role has permissions like `iam:CreatePolicyVersion`, `iam:AttachUserPolicy`, or `lambda:UpdateFunctionCode`, an attacker can modify policies to attach `AdministratorAccess` to their own identity.\n"
+                "• *Defense:* Use IAM Access Advisor, SCPs (Service Control Policies), and IAM Permission Boundaries."
             ),
         },
     ],

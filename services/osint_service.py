@@ -9,7 +9,7 @@ def lookup_whois(domain: str) -> str:
 
     url = f"https://rdap.org/domain/{domain}"
     try:
-        res = requests.get(url, timeout=7)
+        res = requests.get(url, headers={"User-Agent": "CyberSecBot/1.0"}, timeout=7)
         if res.status_code == 404:
             return f"❌ No registration records found for `{domain}`."
         res.raise_for_status()
@@ -73,9 +73,15 @@ def find_subdomains(domain: str) -> str:
 
     url = f"https://api.hackertarget.com/hostsearch/?q={domain}"
     try:
-        res = requests.get(url, timeout=10)
+        res = requests.get(url, headers={"User-Agent": "CyberSecBot/1.0"}, timeout=10)
         text = res.text.strip()
-        if not text or "error" in text.lower():
+        text_lower = text.lower()
+        if (
+            not text
+            or text_lower.startswith("error")
+            or "api count exceeded" in text_lower
+            or "invalid input" in text_lower
+        ):
             return f"❌ No subdomains found or API rate limit reached for `{domain}`."
 
         entries = text.splitlines()[:15]
@@ -102,7 +108,7 @@ def lookup_mac(mac: str) -> str:
     oui = ":".join([mac_clean[i:i+2] for i in range(0, min(len(mac_clean), 12), 2)])
     url = f"https://api.macvendors.com/{oui}"
     try:
-        res = requests.get(url, timeout=6)
+        res = requests.get(url, headers={"User-Agent": "CyberSecBot/1.0"}, timeout=6)
         if res.status_code == 404:
             return f"❌ No vendor registered for OUI `{oui[:8]}`."
         vendor = res.text.strip()
@@ -123,7 +129,7 @@ def check_breach(email: str) -> str:
 
     url = f"https://api.xposedornot.com/v1/check-email/{email}"
     try:
-        res = requests.get(url, timeout=7)
+        res = requests.get(url, headers={"User-Agent": "CyberSecBot/1.0"}, timeout=7)
         if res.status_code == 404:
             return (
                 f"🛡️ *Good news! No breaches found for:* `{email}`\n\n"

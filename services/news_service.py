@@ -1,6 +1,7 @@
 import feedparser
 import html
 import re
+import requests
 
 FEEDS = {
     "thn": {
@@ -22,7 +23,9 @@ def get_latest_news(source: str = "thn", limit: int = 5) -> str:
     """Fetch latest cybersecurity news from RSS feed."""
     feed_info = FEEDS.get(source.lower(), FEEDS["thn"])
     try:
-        parsed = feedparser.parse(feed_info["url"])
+        resp = requests.get(feed_info["url"], headers={"User-Agent": "CyberSecBot/1.0"}, timeout=10)
+        resp.raise_for_status()
+        parsed = feedparser.parse(resp.content)
         if not parsed.entries:
             return f"⚠️ Could not load headlines from *{feed_info['name']}* right now. Please try again later."
 

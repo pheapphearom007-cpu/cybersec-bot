@@ -48,10 +48,14 @@ def parse_cve_data(data: dict, cve_id: str) -> str:
             adp_list = data.get("containers", {}).get("adp", [])
             for adp in adp_list:
                 for m in adp.get("metrics", []):
-                    for cvss_key in ("cvssV3_1", "cvssV3_0", "cvssV4_0"):
+                    for cvss_key in ("cvssV4_0", "cvssV3_1", "cvssV3_0", "cvssV2_0"):
                         if cvss_key in m:
                             cvss = str(m[cvss_key].get("baseScore", "N/A"))
                             break
+                    if cvss != "N/A":
+                        break
+                if cvss != "N/A":
+                    break
 
         # References
         for ref in cna.get("references", []):

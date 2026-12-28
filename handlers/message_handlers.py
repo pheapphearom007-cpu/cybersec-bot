@@ -1,7 +1,9 @@
+import asyncio
 import hashlib
 from telegram import Update
 from telegram.ext import ContextTypes
 from services.ai_service import ask_cyber_ai
+from handlers.telegram_utils import safe_edit, escape_code
 
 async def handle_direct_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Handle plain text messages by forwarding to CyberSec AI."""
@@ -10,15 +12,9 @@ async def handle_direct_message(update: Update, context: ContextTypes.DEFAULT_TY
 
     text = update.message.text.strip()
     status_msg = await update.message.reply_text("🤔 Thinking...")
-    answer = ask_cyber_ai(text)
-    
-    if len(answer) > 4000:
-        answer = answer[:3990] + "\n\n*(Message truncated)*"
-        
-    try:
-        await status_msg.edit_text(answer, parse_mode="Markdown")
-    except Exception:
-        await status_msg.edit_text(answer)
+    answer = await asyncio.to_thread(ask_cyber_ai, text)
+
+    await safe_edit(status_msg, answer, parse_mode="Markdown")
 
 async def handle_file_attachment(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Inspect and compute cryptographic hashes for uploaded documents/files."""
@@ -26,16 +22,19 @@ async def handle_file_attachment(update: Update, context: ContextTypes.DEFAULT_T
         return
 
     doc = update.message.document
-    file_name = doc.file_name or "Unknown_file"
+    file_name = escape_code(doc.file_name or "Unknown_file")
     file_size_kb = (doc.file_size or 0) / 1024.0
-    mime_type = doc.mime_type or "application/octet-stream"
+    mime_type = escape_code(doc.mime_type or "application/octet-stream")
 
     # Only download files under 20MB for safety and Telegram bot limits
     if doc.file_size and doc.file_size > 20 * 1024 * 1024:
         await update.message.reply_text("⚠️ File exceeds 20MB analysis limit.")
         return
 
-    status_msg = await update.message.reply_text(f"🔬 Analyzing `{file_name}`...")
+    status_msg = await update.message.reply_text(
+        f"🔬 Analyzing `{file_name}`...",
+        parse_mode="Markdown",
+    )
 
     try:
         telegram_file = await context.bot.get_file(doc.file_id)
@@ -58,7 +57,7 @@ async def handle_file_attachment(update: Update, context: ContextTypes.DEFAULT_T
             f"🔍 [Check on VirusTotal](https://www.virustotal.com/gui/file/{sha256})\n"
             f"🔍 [MalwareBazaar Database](https://bazaar.abuse.ch/sample/{sha256}/)"
         )
-        await status_msg.edit_text(reply, parse_mode="Markdown", disable_web_page_preview=True)
+        await safe_edit(status_msg, reply, parse_mode="Markdown", disable_web_page_preview=True)
 
     except Exception as e:
-        await status_msg.edit_text(f"⚠️ Error analyzing file: {str(e)}")
+        await safe_edit(status_msg, f"⚠️ Error analyzing file: {str(e)}", parse_mode=None)

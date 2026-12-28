@@ -1,11 +1,12 @@
 import sys
 import os
+import asyncio
 import threading
 from http.server import HTTPServer, BaseHTTPRequestHandler
 import logging
 import datetime
 from telegram import BotCommand
-from telegram.error import Conflict
+from telegram.error import Conflict, BadRequest
 from telegram.ext import (
     Application,
     CommandHandler,
@@ -57,12 +58,15 @@ from handlers.command_handlers import (
     button_callback_handler,
 )
 from handlers.message_handlers import handle_direct_message, handle_file_attachment
+from handlers.telegram_utils import safe_send
 
 # Set up logging
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     level=logging.INFO,
 )
+# Prevent httpx from logging full Telegram API URLs containing the bot token
+logging.getLogger("httpx").setLevel(logging.WARNING)
 logger = logging.getLogger("CyberSecBot")
 
 class HealthCheckHandler(BaseHTTPRequestHandler):
@@ -141,10 +145,11 @@ async def daily_briefing_job(context: ContextTypes.DEFAULT_TYPE):
         return
 
     logger.info(f"Delivering daily threat briefing to {len(subscribers)} subscribers...")
-    briefing_text = build_daily_briefing()
+    briefing_text = await asyncio.to_thread(build_daily_briefing)
     for chat_id in subscribers:
         try:
-            await context.bot.send_message(
+            await safe_send(
+                context.bot,
                 chat_id=chat_id,
                 text=briefing_text,
                 parse_mode="Markdown",
@@ -160,6 +165,8 @@ async def error_handler(update: object, context: ContextTypes.DEFAULT_TYPE) -> N
             "Conflict detected: Another bot instance is polling getUpdates with the same token. "
             "Ensure only ONE instance is running (e.g. stop local systemd service or duplicate cloud instance)."
         )
+    elif isinstance(context.error, BadRequest):
+        logger.warning("Telegram BadRequest error: %s", context.error)
     else:
         logger.error("Exception while handling an update:", exc_info=context.error)
 
@@ -247,6 +254,11 @@ def main():
             time=datetime.time(hour=9, minute=0, tzinfo=datetime.timezone.utc),
         )
         logger.info("Daily Threat Briefing job scheduled for 09:00 UTC daily.")
+    else:
+        logger.warning(
+            "JobQueue is unavailable (install python-telegram-bot[job-queue]). "
+            "Daily Threat Briefing job was NOT scheduled."
+        )
 
     # Start background web server for free 24/7 cloud hosting keep-alive
     threading.Thread(target=start_health_server, daemon=True).start()

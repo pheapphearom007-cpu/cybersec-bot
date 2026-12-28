@@ -88,8 +88,9 @@ def compute_hashes(text: str) -> str:
     sha256 = hashlib.sha256(b).hexdigest()
     sha512 = hashlib.sha512(b).hexdigest()
 
+    preview = text[:50].replace("`", "'")
     return (
-        f"🔑 *Hash Fingerprints for:* `{text[:50]}`\n"
+        f"🔑 *Hash Fingerprints for:* `{preview}`\n"
         f"━━━━━━━━━━━━━━━━━━\n"
         f"• *MD5:*\n`{md5}`\n\n"
         f"• *SHA-1:*\n`{sha1}`\n\n"
@@ -120,13 +121,13 @@ def decode_text(dec_type: str, text: str) -> str:
     dec_type = dec_type.lower().strip()
     try:
         if dec_type in ("b64", "base64"):
-            decoded = base64.b64decode(text.encode("utf-8")).decode("utf-8", errors="replace")
+            decoded = base64.b64decode(text.encode("utf-8")).decode("utf-8", errors="replace").replace("`", "'")
             return f"🔓 *Base64 Decoded:*\n`{decoded}`"
         elif dec_type == "url":
-            decoded = urllib.parse.unquote(text)
+            decoded = urllib.parse.unquote(text).replace("`", "'")
             return f"🔓 *URL Decoded:*\n`{decoded}`"
         elif dec_type == "hex":
-            decoded = bytes.fromhex(text.replace(" ", "")).decode("utf-8", errors="replace")
+            decoded = bytes.fromhex(text.replace(" ", "")).decode("utf-8", errors="replace").replace("`", "'")
             return f"🔓 *Hex Decoded:*\n`{decoded}`"
         else:
             return "⚠️ Supported types: `base64`, `url`, `hex`\nExample: `/decode base64 SGVsbG8gV29ybGQ=`"

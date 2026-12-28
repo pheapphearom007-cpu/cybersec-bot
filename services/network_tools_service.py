@@ -48,8 +48,10 @@ def check_ssl(domain: str) -> str:
         not_after_str = cert.get("notAfter", "")
 
         # Format: 'May 10 12:00:00 2025 GMT'
-        expiry_date = datetime.datetime.strptime(not_after_str, "%b %d %H:%M:%S %Y %Z")
-        days_left = (expiry_date - datetime.datetime.utcnow()).days
+        expiry_date = datetime.datetime.strptime(not_after_str, "%b %d %H:%M:%S %Y %Z").replace(
+            tzinfo=datetime.timezone.utc
+        )
+        days_left = (expiry_date - datetime.datetime.now(datetime.timezone.utc)).days
 
         status_badge = "🟢 Valid" if days_left > 14 else ("🟠 Expiring Soon" if days_left > 0 else "🔴 Expired")
 
@@ -102,8 +104,9 @@ def check_headers(target_url: str) -> str:
         server_header = headers.get("Server", None)
         powered_by = headers.get("X-Powered-By", None)
         if server_header or powered_by:
+            leak = f"{server_header or ''} {powered_by or ''}".strip()
             lines.append("")
-            lines.append(f"ℹ️ *Server Info Leak:* `{server_header or ''} {powered_by or ''}`.strip()")
+            lines.append(f"ℹ️ *Server Info Leak:* `{leak}`")
 
         score = f"{found_count}/{len(sec_headers)}"
         lines.append(f"\n📊 *Security Score:* `{score} headers implemented`")
@@ -134,9 +137,9 @@ def query_dns(domain: str) -> str:
             answers = res.get("Answer", [])
             if answers:
                 found_any = True
-                vals = [a.get("data", "") for a in answers if "data" in a]
-                joined_vals = "\n   • ".join(vals[:4])
-                lines.append(f"📌 *{r_type} Records:*\n   • `{joined_vals}`")
+                vals = [a.get("data", "").replace("`", "'") for a in answers if "data" in a]
+                joined_vals = "\n".join(f"   • `{v}`" for v in vals[:4])
+                lines.append(f"📌 *{r_type} Records:*\n{joined_vals}")
 
         if not found_any:
             return f"❌ No public DNS records found for `{domain}`."
@@ -150,6 +153,12 @@ def calculate_cidr(subnet: str) -> str:
     subnet = subnet.strip()
     try:
         net = ipaddress.ip_network(subnet, strict=False)
+        if net.num_addresses == 1:
+            usable_range = f"`{net.network_address}` (single host)"
+        elif net.num_addresses == 2:
+            usable_range = f"`{net.network_address}` - `{net.broadcast_address}` (point-to-point)"
+        else:
+            usable_range = f"`{net.network_address + 1}` - `{net.broadcast_address - 1}`"
         return (
             f"🧮 *CIDR Subnet Calculator: `{subnet}`*\n"
             f"━━━━━━━━━━━━━━━━━━\n"
@@ -159,7 +168,7 @@ def calculate_cidr(subnet: str) -> str:
             f"• *Hostmask:* `{net.hostmask}`\n"
             f"• *Total Addresses:* `{net.num_addresses:,}`\n"
             f"• *Usable Host Range:*\n"
-            f"  `{net.network_address + 1}` - `{net.broadcast_address - 1}`\n"
+            f"  {usable_range}\n"
         )
     except ValueError as e:
         return f"⚠️ Invalid CIDR format: `{subnet}`.\nExample: `/cidr 192.168.1.0/24` or `/cidr 10.0.0.0/16`"

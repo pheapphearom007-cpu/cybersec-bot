@@ -220,8 +220,9 @@ def convert_epoch(epoch_str: str) -> str:
     """Convert Unix epoch timestamp (seconds or milliseconds) to human date."""
     epoch_str = epoch_str.strip()
     if epoch_str.lower() == "now":
-        now_ts = int(datetime.datetime.utcnow().timestamp())
-        now_utc = datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S UTC")
+        now_dt = datetime.datetime.now(datetime.timezone.utc)
+        now_ts = int(now_dt.timestamp())
+        now_utc = now_dt.strftime("%Y-%m-%d %H:%M:%S UTC")
         return f"⏱️ *Current Unix Epoch:* `{now_ts}`\n• *UTC Time:* `{now_utc}`"
 
     try:
@@ -230,13 +231,13 @@ def convert_epoch(epoch_str: str) -> str:
         if val > 100000000000:
             val = val / 1000.0
 
-        dt_utc = datetime.datetime.utcfromtimestamp(val)
+        dt_utc = datetime.datetime.fromtimestamp(val, tz=datetime.timezone.utc)
         return (
             f"⏱️ *Unix Timestamp Conversion*\n"
             f"━━━━━━━━━━━━━━━━━━\n"
             f"• *Input Epoch:* `{epoch_str}`\n"
             f"• *UTC Time:* `{dt_utc.strftime('%Y-%m-%d %H:%M:%S UTC')}`\n"
-            f"• *ISO 8601:* `{dt_utc.isoformat()}Z`\n"
+            f"• *ISO 8601:* `{dt_utc.strftime('%Y-%m-%dT%H:%M:%SZ')}`\n"
             f"• *Relative:* {dt_utc.strftime('%A, %B %d, %Y')}"
         )
     except Exception:
